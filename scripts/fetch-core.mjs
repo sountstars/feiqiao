@@ -2,7 +2,7 @@
 // 用法:node scripts/fetch-core.mjs [目标三元组…]   不写目标时按本机
 //   例:node scripts/fetch-core.mjs universal-apple-darwin
 //       node scripts/fetch-core.mjs x86_64-pc-windows-msvc
-// 用系统自带的 curl 下载(会自动走 http(s)_proxy 环境变量),tar / PowerShell 解压
+// 用系统自带的 curl 下载(会自动走 http(s)_proxy 环境变量)、tar 解压
 
 import { execFileSync } from 'node:child_process'
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, renameSync, rmSync, statSync, chmodSync } from 'node:fs'
@@ -57,13 +57,10 @@ function fetchCore(platform, work) {
   download(`https://github.com/SagerNet/sing-box/releases/download/v${VERSION}/${archive}`, file)
   const out = join(work, platform)
   mkdirSync(out, { recursive: true })
-  if (windows && process.platform === 'win32') {
-    // Windows 上 PATH 里的 tar 可能是 Git 带的 GNU tar,解不了 zip,用 PowerShell 解
-    execFileSync('powershell', ['-NoProfile', '-Command', `Expand-Archive -LiteralPath '${file}' -DestinationPath '${out}' -Force`], { stdio: 'inherit' })
-  } else {
-    // macOS 自带的 bsdtar 能解 zip 和 tar.gz
-    execFileSync('tar', ['-xf', file, '-C', out], { stdio: 'inherit' })
-  }
+  // 用 bsdtar 解压(zip 和 tar.gz 都能解):macOS 自带;Windows 10 起在 System32 里自带。
+  // Windows 上不能直接写 tar,PATH 里排前面的可能是 Git 带的 GNU tar,它解不了 zip
+  const tar = process.platform === 'win32' ? join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'tar.exe') : 'tar'
+  execFileSync(tar, ['-xf', file, '-C', out], { stdio: 'inherit' })
   const bin = findFile(out, windows ? 'sing-box.exe' : 'sing-box')
   if (!bin) throw new Error(`压缩包里没找到内核:${archive}`)
   return bin
