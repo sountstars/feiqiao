@@ -28,6 +28,8 @@ Get the installers from [Releases](../../releases): `Feiqiao_*_universal.dmg` fo
 
 The macOS build is not notarized: right-click the app → Open the first time, or run `xattr -dr com.apple.quarantine /Applications/Feiqiao.app`.
 
+**iPhone**: Feiqiao is desktop-only for now. On iPhone you can import the same subscription into the free, open-source Hiddify — see the [iPhone guide](docs/iphone.en.md).
+
 ## Build from source
 
 Requires Node.js 22+ and Rust 1.87+.

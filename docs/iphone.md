@@ -1,5 +1,7 @@
 # iPhone 怎么用飞桥的订阅
 
+简体中文 | [English](iphone.en.md)
+
 飞桥目前是电脑版(macOS / Windows)。iPhone 上装一个免费开源的 **Hiddify**,导入和电脑上**同一个订阅链接**就行。
 
 ## 第一步:下载 Hiddify
