@@ -1,6 +1,8 @@
 import './styles.css'
+import { listen } from '@tauri-apps/api/event'
 import {
   bindNative,
+  bindPanel,
   connect,
   disconnect,
   errorText,
@@ -8,6 +10,7 @@ import {
   reconnectIfOn,
   selectNode,
   setMode,
+  syncTray,
   testAll,
   testOne,
   toggle,
@@ -358,11 +361,21 @@ async function main() {
   bindEvents()
   render()
   subscribe(refresh)
+  subscribe(syncTray)
   // 首页的「已连接时长」每秒走一下
   setInterval(() => {
     if (page === 'home' && runtime.status === 'on') refresh()
   }, 1000)
   await bindNative((msg) => toast(msg, 'error'))
+  await bindPanel((msg) => toast(msg, 'error'))
+  // 面板上点「打开主界面」时可以指定跳到哪一页
+  await listen<string>('navigate', (e) => {
+    if (NAV.some(([id]) => id === e.payload)) {
+      page = e.payload as Page
+      render()
+    }
+  })
+  syncTray()
   if (data.settings.autoConnect && data.profiles.length) await run(connect)
 }
 

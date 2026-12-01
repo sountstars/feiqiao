@@ -1,13 +1,12 @@
 mod core;
 mod fetch;
 mod sysproxy;
+mod tray;
 
 use std::fs;
 use std::path::PathBuf;
 
 use serde::Serialize;
-use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
-use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::{AppHandle, Emitter, Manager, RunEvent, State, WindowEvent};
 
 use crate::core::Core;
@@ -92,7 +91,16 @@ async fn proxy_disable(app: AppHandle, port: u16) -> Result<(), String> {
     Ok(())
 }
 
+/// macOS:窗口藏起来时 Dock 里也不留图标,只在菜单栏;打开窗口时再出现
+#[cfg(target_os = "macos")]
+fn set_dock_visible(app: &AppHandle, visible: bool) {
+    let policy = if visible { tauri::ActivationPolicy::Regular } else { tauri::ActivationPolicy::Accessory };
+    let _ = app.set_activation_policy(policy);
+}
+
 fn show_main(app: &AppHandle) {
+    #[cfg(target_os = "macos")]
+    set_dock_visible(app, true);
     if let Some(w) = app.get_webview_window("main") {
         let _ = w.unminimize();
         let _ = w.show();
@@ -106,37 +114,41 @@ fn shutdown(app: &AppHandle) {
     restore_proxy(app);
 }
 
-fn build_tray(app: &tauri::App) -> tauri::Result<()> {
-    let show = MenuItem::with_id(app, "show", "打开飞桥", true, None::<&str>)?;
-    let toggle = MenuItem::with_id(app, "toggle", "连接 / 断开", true, None::<&str>)?;
-    let quit = MenuItem::with_id(app, "quit", "退出", true, None::<&str>)?;
-    let sep = PredefinedMenuItem::separator(app)?;
-    let menu = Menu::with_items(app, &[&show, &toggle, &sep, &quit])?;
-    let mut tray = TrayIconBuilder::with_id("main")
-        .tooltip("飞桥")
-        .menu(&menu)
-        .show_menu_on_left_click(false)
-        .on_menu_event(|app, event| match event.id.as_ref() {
-            "show" => show_main(app),
-            "toggle" => {
-                let _ = app.emit_to("main", "tray-toggle", ());
-            }
-            "quit" => {
-                shutdown(app);
-                app.exit(0);
-            }
-            _ => {}
-        })
-        .on_tray_icon_event(|tray, event| {
-            if let TrayIconEvent::Click { button: MouseButton::Left, button_state: MouseButtonState::Up, .. } = event {
-                show_main(tray.app_handle());
-            }
-        });
-    if let Some(icon) = app.default_window_icon() {
-        tray = tray.icon(icon.clone());
+fn quit(app: &AppHandle) {
+    shutdown(app);
+    app.exit(0);
+}
+
+#[tauri::command]
+fn tray_sync(app: AppHandle, state: tray::TrayState) {
+    tray::sync(&app, &state);
+}
+
+/// 面板上的「打开主界面」等:收起面板、打开主窗口并跳到指定页面
+#[tauri::command]
+fn open_main(app: AppHandle, page: Option<String>) {
+    tray::hide_panel(&app);
+    show_main(&app);
+    if let Some(page) = page {
+        let _ = app.emit_to("main", "navigate", page);
     }
-    tray.build(app)?;
-    Ok(())
+}
+
+#[tauri::command]
+fn hide_panel(app: AppHandle) {
+    tray::hide_panel(&app);
+}
+
+#[tauri::command]
+fn quit_app(app: AppHandle) {
+    quit(&app);
+}
+
+#[tauri::command]
+fn copy_proxy_command(port: u16) -> Result<String, String> {
+    let cmd = tray::proxy_command(port);
+    tray::copy_to_clipboard(&cmd)?;
+    Ok(cmd)
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -153,21 +165,29 @@ pub fn run() {
             core_logs,
             proxy_enable,
             proxy_disable,
+            tray_sync,
+            open_main,
+            hide_panel,
+            quit_app,
+            copy_proxy_command,
         ])
         .setup(|app| {
             // 上次没正常退出、系统代理还指着我们:先还原,免得没网
             restore_proxy(app.handle());
-            build_tray(app)?;
+            tray::build(app, show_main, quit)?;
             Ok(())
         })
-        .on_window_event(|window, event| {
-            // 关窗口只是藏到托盘,连接保持
-            if let WindowEvent::CloseRequested { api, .. } = event {
-                if window.label() == "main" {
-                    api.prevent_close();
-                    let _ = window.hide();
-                }
+        .on_window_event(|window, event| match event {
+            // 关窗口只是藏到菜单栏,连接保持
+            WindowEvent::CloseRequested { api, .. } if window.label() == "main" => {
+                api.prevent_close();
+                let _ = window.hide();
+                #[cfg(target_os = "macos")]
+                set_dock_visible(window.app_handle(), false);
             }
+            // 点面板外面:收起面板
+            WindowEvent::Focused(false) if window.label() == tray::PANEL => tray::panel_blurred(window.app_handle()),
+            _ => {}
         })
         .build(tauri::generate_context!())
         .expect("启动飞桥失败");

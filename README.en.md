@@ -17,7 +17,7 @@
 - **Nodes**: automatic fastest-node selection or manual pick; latency test for all nodes
 - **Subscription usage**: used / total traffic and expiry date
 - **Dark mode**: follows the system, or pick light / dark
-- **Tray**: closing the window keeps you connected; connect / disconnect from the tray
+- **Menu bar panel**: click the bridge icon in the menu bar (system tray on Windows) for a frosted-glass panel — power ring, current node and latency, live speed graph, mode switch, copy terminal proxy command
 - **Live speed and logs**
 
 > Feiqiao is only a client. **It does not provide any servers or nodes** — bring your own subscription.
@@ -38,6 +38,14 @@ npm run fetch-core      # download the sing-box core and rule sets for this plat
 npm run tauri dev
 npm run tauri build
 ```
+
+## Buy me a coffee
+
+Feiqiao is free and open source, and will stay that way. There is no paid version and nothing is locked behind a tip.
+
+If it helps you, you're welcome to buy the author a coffee ☕ via Alipay (scan with the Alipay app). Starring the repo, opening an issue or telling a friend helps just as much.
+
+<img src="docs/images/donate-alipay.png" width="260" alt="Alipay QR code" />
 
 ## License
 

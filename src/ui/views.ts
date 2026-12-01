@@ -160,6 +160,14 @@ export function settings(): string {
       <p>飞桥 Feiqiao ${esc(import.meta.env.PACKAGE_VERSION ?? '')} · MIT 许可证</p>
       <p class="muted small">代理内核使用 <a href="https://github.com/SagerNet/sing-box" target="_blank" rel="noopener">sing-box</a>(GPL-3.0),分流规则来自 sing-geosite / sing-geoip。</p>
       <p class="muted small">飞桥只是客户端,不提供任何节点或服务。请遵守当地法律法规使用。</p>
+    </section>
+    <section class="card donate">
+      <img src="/donate-alipay.png" width="132" alt="支付宝收款码" />
+      <div>
+        <h3>请作者喝杯咖啡 ☕</h3>
+        <p class="muted small">飞桥免费、开源,没有付费版。觉得好用的话,可以用支付宝扫码随意打赏,多少都是心意;不方便也没关系,去 GitHub 点个 ⭐ 一样开心。</p>
+        <a class="small" href="https://github.com/sountstars/feiqiao" target="_blank" rel="noopener">github.com/sountstars/feiqiao</a>
+      </div>
     </section>`
 }
 

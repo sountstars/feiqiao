@@ -1,9 +1,10 @@
 // 连接 / 断开、导入和更新订阅、切节点、测速:界面上的动作都走这里
 
 import { invoke } from '@tauri-apps/api/core'
-import { listen } from '@tauri-apps/api/event'
+import { emitTo, listen } from '@tauri-apps/api/event'
 import { CoreApi } from './core/api'
 import { buildConfig, TEST_URL, type Mode } from './core/config'
+import type { PanelAction, PanelState } from './panel/state'
 import { parseSubscription, parseUserinfo } from './core/subscription'
 import { activeProfile, data, newId, notify, runtime, save, upsertProfile, type Profile } from './state'
 
@@ -267,5 +268,53 @@ export async function bindNative(onError: (msg: string) => void) {
   })
   await listen('tray-toggle', () => {
     toggle().catch((e) => onError(errorText(e)))
+  })
+}
+
+let lastTray = ''
+
+function currentNode() {
+  return runtime.selected === 'auto' ? `自动 · ${runtime.autoPick || '选择中'}` : runtime.selected
+}
+
+/** 把状态推给菜单栏:图标和悬停提示(没变化就不推),以及弹出面板要显示的全部内容 */
+export function syncTray() {
+  const label = { on: `已连接 · ${currentNode()}`, starting: '正在连接…', stopping: '正在断开…', off: '未连接' }[runtime.status]
+  const state = { label, connected: runtime.status === 'on' }
+  const key = JSON.stringify(state)
+  if (key !== lastTray) {
+    lastTray = key
+    invoke('tray_sync', { state }).catch(() => {
+      lastTray = ''
+    })
+  }
+  pushPanel()
+}
+
+function pushPanel() {
+  const delay = runtime.delays[runtime.selected === 'auto' ? runtime.autoPick : runtime.selected]
+  const state: PanelState = {
+    status: runtime.status,
+    node: currentNode(),
+    delay: delay === undefined || delay < 0 ? null : delay,
+    mode: data.settings.mode,
+    up: runtime.up,
+    down: runtime.down,
+    total: runtime.totalUp + runtime.totalDown,
+    connectedAt: runtime.connectedAt,
+    profile: activeProfile()?.name ?? null,
+    port: data.settings.mixedPort,
+    theme: data.settings.theme,
+  }
+  emitTo('panel', 'panel-state', state).catch(() => undefined)
+}
+
+/** 面板上的操作:连接开关、切模式;面板刚打开时要一份最新状态 */
+export async function bindPanel(onError: (msg: string) => void) {
+  await listen<PanelAction>('panel-action', (e) => {
+    const a = e.payload
+    if (a.type === 'ready') pushPanel()
+    else if (a.type === 'toggle') toggle().catch((err) => onError(errorText(err)))
+    else if (a.type === 'mode' && (a.mode === 'rule' || a.mode === 'global' || a.mode === 'direct')) setMode(a.mode).catch((err) => onError(errorText(err)))
   })
 }

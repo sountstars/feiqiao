@@ -181,6 +181,9 @@ input[type='checkbox']::after { content: ''; position: absolute; top: 2px; left:
 input[type='checkbox']:checked { background: var(--accent); }
 input[type='checkbox']:checked::after { transform: translateX(16px); }
 .about p { margin: 4px 0; }
+.donate { display: flex; gap: 18px; align-items: center; }
+.donate img { border-radius: 10px; flex: none; height: auto; }
+.donate p { margin: 0 0 6px; }
 
 .btn { border: 1px solid var(--line); background: var(--card); border-radius: 9px; padding: 7px 14px; cursor: pointer; white-space: nowrap; }
 .btn:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }

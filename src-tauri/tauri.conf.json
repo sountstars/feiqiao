@@ -20,11 +20,37 @@
         "minWidth": 760,
         "minHeight": 520,
         "center": true
+      },
+      {
+        "label": "panel",
+        "title": "飞桥",
+        "url": "panel.html",
+        "width": 320,
+        "height": 452,
+        "decorations": false,
+        "transparent": true,
+        "resizable": false,
+        "maximizable": false,
+        "minimizable": false,
+        "alwaysOnTop": true,
+        "skipTaskbar": true,
+        "visible": false,
+        "focus": true,
+        "shadow": true,
+        "windowEffects": {
+          "effects": [
+            "popover",
+            "acrylic"
+          ],
+          "state": "active",
+          "radius": 18
+        }
       }
     ],
     "security": {
       "csp": "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src ipc: http://ipc.localhost http://127.0.0.1:*"
-    }
+    },
+    "macOSPrivateApi": true
   },
   "bundle": {
     "active": true,
@@ -33,8 +59,12 @@
     "shortDescription": "简洁好用的桌面代理客户端",
     "longDescription": "飞桥 Feiqiao:导入 Clash / sing-box / 分享链接订阅,一键连接,规则分流、全局、直连三种模式,节点测速,深色模式。内核使用 sing-box。",
     "copyright": "MIT License",
-    "externalBin": ["binaries/sing-box"],
-    "resources": { "resources/rules/*": "resources/rules/" },
+    "externalBin": [
+      "binaries/sing-box"
+    ],
+    "resources": {
+      "resources/rules/*": "resources/rules/"
+    },
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",
@@ -42,12 +72,19 @@
       "icons/icon.icns",
       "icons/icon.ico"
     ],
-    "macOS": { "minimumSystemVersion": "13.0" },
+    "macOS": {
+      "minimumSystemVersion": "13.0"
+    },
     "windows": {
-      "webviewInstallMode": { "type": "embedBootstrapper" },
+      "webviewInstallMode": {
+        "type": "embedBootstrapper"
+      },
       "nsis": {
         "installMode": "currentUser",
-        "languages": ["SimpChinese", "English"],
+        "languages": [
+          "SimpChinese",
+          "English"
+        ],
         "displayLanguageSelector": false
       }
     }

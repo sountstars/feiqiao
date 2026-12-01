@@ -1,7 +1,9 @@
 /// <reference types="vitest/config" />
 import { readFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vite'
 
+const page = (name: string) => fileURLToPath(new URL(name, import.meta.url))
 const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')) as { version: string }
 
 export default defineConfig({
@@ -12,6 +14,8 @@ export default defineConfig({
   build: {
     // macOS 13 自带 Safari 16(界面用到了 <dialog>);Windows 的 WebView2 是新版 Chromium
     target: ['safari16', 'chrome105'],
+    // 两个页面:index.html = 主窗口,panel.html = 点菜单栏图标弹出的小面板
+    rollupOptions: { input: { main: page('index.html'), panel: page('panel.html') } },
   },
   test: { include: ['tests/**/*.test.ts'] },
 })
