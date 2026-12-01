@@ -5,7 +5,7 @@
 // 用系统自带的 curl 下载(会自动走 http(s)_proxy 环境变量)、tar 解压
 
 import { execFileSync } from 'node:child_process'
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, renameSync, rmSync, statSync, chmodSync } from 'node:fs'
+import { chmodSync, copyFileSync, mkdirSync, mkdtempSync, readdirSync, rmSync, statSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -89,8 +89,7 @@ function main() {
         execFileSync('lipo', ['-create', arm, intel, '-output', dest], { stdio: 'inherit' })
         for (const [triple, bin] of [['aarch64-apple-darwin', arm], ['x86_64-apple-darwin', intel]]) {
           const single = join(BIN_DIR, `sing-box-${triple}`)
-          if (existsSync(single)) rmSync(single)
-          renameSync(bin, single)
+          copyFileSync(bin, single)
           chmodSync(single, 0o755)
         }
         chmodSync(dest, 0o755)
@@ -101,8 +100,8 @@ function main() {
       if (!platform) throw new Error(`不支持的目标:${target}(支持:${Object.keys(PLATFORMS).join(', ')}, universal-apple-darwin)`)
       const bin = fetchCore(platform, work)
       const dest = join(BIN_DIR, `sing-box-${target}${target.includes('windows') ? '.exe' : ''}`)
-      if (existsSync(dest)) rmSync(dest)
-      renameSync(bin, dest)
+      // 临时目录可能在另一个盘(Windows CI 上 C: 和 D:),不能 rename,只能复制
+      copyFileSync(bin, dest)
       chmodSync(dest, 0o755)
       console.log(`✓ ${dest}`)
     }
