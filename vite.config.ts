@@ -1,0 +1,17 @@
+/// <reference types="vitest/config" />
+import { readFileSync } from 'node:fs'
+import { defineConfig } from 'vite'
+
+const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')) as { version: string }
+
+export default defineConfig({
+  clearScreen: false,
+  server: { port: 1430, strictPort: true },
+  envPrefix: ['VITE_', 'TAURI_ENV_'],
+  define: { 'import.meta.env.PACKAGE_VERSION': JSON.stringify(pkg.version) },
+  build: {
+    // macOS 13 自带 Safari 16(界面用到了 <dialog>);Windows 的 WebView2 是新版 Chromium
+    target: ['safari16', 'chrome105'],
+  },
+  test: { include: ['tests/**/*.test.ts'] },
+})
